@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture Feed</title>
+    <link>https://example.com</link>
+    <description>Local fixture used by the smoke test. Not a real feed.</description>
+    <item>
+      <title>Hot Chicken Collective to open second location in East Nashville</title>
+      <link>https://example.com/hot-chicken-second-location</link>
+      <description>&lt;p&gt;The Nashville restaurant group said the new 4,000-square-foot space will open this fall with a full bar and patio.&lt;/p&gt;</description>
+      <pubDate>Fri, 24 Jul 2026 14:02:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Belle Meade fintech Cadence raises $18M Series B</title>
+      <link>https://example.com/cadence-series-b</link>
+      <description>The Nashville-based company said it will use the round to expand its team and refresh its brand ahead of a national push.</description>
+      <pubDate>Thu, 23 Jul 2026 09:30:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Metro Council approves stormwater fee schedule</title>
+      <link>https://example.com/stormwater-fee</link>
+      <description>The ordinance passed on third reading Tuesday night.</description>
+      <pubDate>Wed, 22 Jul 2026 23:10:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Ancient news that must be filtered out by the age cutoff</title>
+      <link>https://example.com/way-too-old</link>
+      <description>This item is deliberately dated years in the past.</description>
+      <pubDate>Mon, 05 Jan 2015 12:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title></title>
+      <link>https://example.com/no-title</link>
+      <description>Malformed entry with an empty title; must be skipped.</description>
+      <pubDate>Fri, 24 Jul 2026 10:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

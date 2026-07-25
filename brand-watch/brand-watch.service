@@ -1,0 +1,33 @@
+[Unit]
+Description=Nashville Brand Watch — news sweep, score, and route leads
+Documentation=https://github.com/hunterhart1990/barschool
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=brandwatch
+Group=brandwatch
+WorkingDirectory=/opt/brand-watch
+EnvironmentFile=/opt/brand-watch/.env
+ExecStart=/opt/brand-watch/.venv/bin/python /opt/brand-watch/main.py run
+
+# A failed run is almost always a transient network problem. Retry once
+# shortly; if it's still broken the next timer cycle picks it up.
+Restart=on-failure
+RestartSec=120
+TimeoutStartSec=900
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=brand-watch
+
+# Hardening — the job needs outbound HTTPS and its own data/ and logs/ dirs.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/brand-watch/data /opt/brand-watch/logs
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6

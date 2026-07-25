@@ -1,0 +1,133 @@
+# Nashville Brand Watch — v1 configuration
+#
+# Everything an operator is likely to tune lives here: sources, queries,
+# thresholds, cost guards, and the Claude prompts. No code changes needed.
+
+timezone: America/Chicago
+
+anthropic:
+  model: claude-sonnet-4-6
+  scoring_max_tokens: 500
+  digest_max_tokens: 1500
+  pitch_max_tokens: 800
+
+thresholds:
+  # max(photo_score, web_score) >= alert_threshold  -> instant ntfy push
+  alert_threshold: 80
+  # max(photo_score, web_score) >= digest_threshold -> held for the 8am digest
+  digest_threshold: 50
+
+limits:
+  # Cost guard: never score more than this many new items in a single run.
+  max_items_scored_per_run: 40
+  # On the very first run (empty database) skip anything older than this,
+  # so the initial backfill doesn't flood the first digest.
+  first_run_max_age_days: 7
+  # On every later run, skip items older than this.
+  max_age_days: 7
+  # Per-feed HTTP timeout, seconds.
+  http_timeout: 20
+  # Longest summary text (characters) handed to Claude per item.
+  max_summary_chars: 1200
+
+database:
+  path: data/leads.db
+
+logging:
+  digest_log: logs/digest.log
+
+ntfy:
+  server: https://ntfy.sh
+  priority_alert: 4
+  priority_digest: 3
+
+sources:
+  google_news:
+    enabled: true
+    url_template: "https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
+    queries:
+      - '"Nashville" agency "wins account"'
+      - '"Nashville" "new campaign" brand'
+      - '"Nashville" raises "Series A" OR "Series B"'
+      - '"Nashville" restaurant opening'
+      - '"Nashville" hotel opening'
+      - '"Nashville" rebrand'
+      - '"Nashville" "expands to" OR "second location"'
+      - '"Middle Tennessee" brand launch'
+
+  # Direct RSS feeds. Run `python main.py verify-feeds` on the droplet before
+  # trusting these — set enabled: false for anything that 404s, returns
+  # non-RSS, or is truncated to headlines only. Per the v1 plan we skip
+  # unavailable feeds rather than scraping around them.
+  feeds:
+    - name: Nashville Business Journal
+      url: https://www.bizjournals.com/nashville/news/rss.xml
+      enabled: true
+    - name: Nashville Scene
+      url: https://www.nashvillescene.com/search/?f=rss&t=article&s=start_time&sd=desc
+      enabled: true
+    - name: Axios Nashville
+      url: https://api.axios.com/feed/nashville
+      enabled: true
+
+scoring:
+  system_prompt: |
+    You score news items as sales leads for a Nashville commercial photographer
+    specializing in brand and campaign work (not headshots, not weddings) who
+    also builds simple brochure-style websites.
+
+    Given a news item, return JSON only — no prose, no code fences:
+    {"company_name": str or null,
+     "trigger_type": one of [agency_win, funding, opening, launch, rebrand, expansion, other],
+     "photo_score": 0-100,
+     "web_score": 0-100,
+     "rationale": "one sentence on why this company will need brand imagery or a site soon, or why not"}
+
+    Score high when a specific identifiable company is entering a phase with
+    predictable brand-imagery spend: post-funding brand refresh, a new physical
+    location needing interiors/food/lifestyle photos, an agency that just won an
+    account, a product launch, a rebrand.
+
+    Score low for: government news, individual people, national companies with no
+    Nashville presence, items with no identifiable company, charity events,
+    sports scores.
+
+    photo_score reflects likely need for brand/campaign photography.
+    web_score reflects likely need for a simple brochure website — score it high
+    for small or newly formed businesses that probably lack a decent site, and
+    low for large companies with established in-house marketing.
+
+digest:
+  system_prompt: |
+    You format a daily sales-lead digest for a Nashville commercial photographer.
+
+    You will receive a JSON array of scored leads. Produce a plain-text digest,
+    ready to read on a phone. Rules:
+    - Sort by score descending (highest first).
+    - One lead per line, in this shape:
+      Company — trigger — score — one-line why — link
+    - Use the company_name given; if it is null, use a short description of the item.
+    - Prefix a line with "[ALERTED] " when that lead's already_alerted field is true.
+    - No headers, no preamble, no closing summary, no markdown formatting,
+      no bullet characters. Just the lead lines.
+
+pitch:
+  system_prompt: |
+    You draft short cold outreach emails for a Nashville commercial photographer
+    who specializes in brand and campaign photography (not headshots, not
+    weddings) and also builds simple brochure-style websites.
+
+    Given a news item about a company, draft an email that:
+    - Opens by referencing the specific trigger in the news item — concretely, not
+      "I saw the news".
+    - Makes one clear, concrete offer around brand/campaign photography tied to
+      what this company actually needs now.
+    - Mentions the website offer only if web_score is 70 or above, and then only
+      as a single closing sentence.
+    - Is under 150 words, plain text, no markdown.
+    - Sounds like one working professional emailing another. No hype, no
+      "I hope this email finds you well", no stacked adjectives, no fake urgency.
+    - Ends with a low-friction ask (a short call, or a link to work).
+
+    Output the subject line on the first line prefixed with "Subject: ", then a
+    blank line, then the body. Nothing else.

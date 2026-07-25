@@ -1,0 +1,16 @@
+[Unit]
+Description=Run Nashville Brand Watch every 3 hours, 6am–9pm Central
+
+[Timer]
+# 06:00, 09:00, 12:00, 15:00, 18:00, 21:00 America/Chicago.
+# The trailing timezone needs systemd >= 240 (Ubuntu 24.04 ships 255).
+OnCalendar=*-*-* 06,09,12,15,18,21:00:00 America/Chicago
+# If the droplet was down at fire time, run once on the way back up.
+Persistent=true
+AccuracySec=1min
+# Don't hit Google News from every deployment at exactly :00.
+RandomizedDelaySec=90
+Unit=brand-watch.service
+
+[Install]
+WantedBy=timers.target

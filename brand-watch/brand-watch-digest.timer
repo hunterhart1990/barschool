@@ -1,0 +1,11 @@
+[Unit]
+Description=Send the Nashville Brand Watch digest at 8:00am Central
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 America/Chicago
+Persistent=true
+AccuracySec=1min
+Unit=brand-watch-digest.service
+
+[Install]
+WantedBy=timers.target

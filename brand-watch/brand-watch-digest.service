@@ -1,0 +1,30 @@
+[Unit]
+Description=Nashville Brand Watch — daily 8am lead digest
+Documentation=https://github.com/hunterhart1990/barschool
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=brandwatch
+Group=brandwatch
+WorkingDirectory=/opt/brand-watch
+EnvironmentFile=/opt/brand-watch/.env
+ExecStart=/opt/brand-watch/.venv/bin/python /opt/brand-watch/digest_main.py
+
+Restart=on-failure
+RestartSec=300
+TimeoutStartSec=600
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=brand-watch-digest
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/brand-watch/data /opt/brand-watch/logs
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
